@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "702290703075",
+    "project_id": "hydrotrack-6106b",
+    "storage_bucket": "hydrotrack-6106b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:702290703075:android:a68f038f69966d12af4bd6",
+        "android_client_info": {
+          "package_name": "com.group3.hydrotrackapp.hydrotrackapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyANEwcnwhZIxbhUnDnXGbBvFOzZiqfXOlc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
