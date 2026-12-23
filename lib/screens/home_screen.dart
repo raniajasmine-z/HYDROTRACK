@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import '../models.dart';
 import '../services.dart';
@@ -70,9 +71,7 @@ class HomeScreen extends StatelessWidget {
               children: [
                 Semantics(
                   label: '${(progress * 100).round()} percent full',
-                  child: CustomPaint(
-                      size: const Size(150, 180),
-                      painter: DropPainter(progress)),
+                  child: BurstDrop(progress: progress, reached: total >= goal),
                 ),
                 const SizedBox(height: 12),
                 Text('$total / $goal ml',
@@ -160,4 +159,128 @@ class DropPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(DropPainter old) => old.progress != progress;
+}
+
+/// Bursts the drop once, when the goal is first reached.
+class BurstDrop extends StatefulWidget {
+  final double progress;
+  final bool reached;
+  const BurstDrop({super.key, required this.progress, required this.reached});
+
+  @override
+  State<BurstDrop> createState() => _BurstDropState();
+}
+
+class _BurstDropState extends State<BurstDrop>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController controller;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 4000));
+    if (widget.reached) controller.value = 1; // goal dah cecah: air kekal
+  }
+
+  @override
+  void didUpdateWidget(BurstDrop old) {
+    super.didUpdateWidget(old);
+    if (!old.reached && widget.reached) controller.forward(from: 0);
+    if (old.reached && !widget.reached) controller.value = 0; // buang air
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: widget.reached ? () => controller.forward(from: 0) : null,
+      child: AnimatedBuilder(
+        animation: controller,
+        builder: (context, child) {
+          // Tunggu sikit supaya page Log water sempat tutup
+          final t = ((controller.value - 0.25) / 0.75).clamp(0.0, 1.0);
+          var scale = 1.0;
+          if (t > 0 && t < 0.08) {
+            scale = 1 + t * 3.5; // kembang
+          } else if (t >= 0.08 && t < 0.3) {
+            scale = 0; // pecah
+          } else if (t >= 0.3 && t < 0.55) {
+            scale = Curves.elasticOut.transform((t - 0.3) / 0.25); // muncul balik
+          }
+          return CustomPaint(
+            foregroundPainter: SplashPainter(t),
+            child: Transform.scale(
+              scale: scale,
+              child: CustomPaint(
+                  size: const Size(150, 180),
+                  painter: DropPainter(widget.progress)),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class SplashPainter extends CustomPainter {
+  final double t;
+  SplashPainter(this.t);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (t < 0.08) return;
+    final center = size.center(Offset.zero);
+
+    // Percikan: terpancut keluar, lepas tu jatuh
+    final p = (t - 0.08) / 0.92;
+    final spread = Curves.easeOut.transform((p * 2).clamp(0.0, 1.0));
+    final paint = Paint()
+      ..color = pastel.withValues(alpha: (1.5 - p * 1.5).clamp(0.0, 1.0));
+    for (var i = 0; i < 14; i++) {
+      final angle = i * pi / 7;
+      final distance = 30 + spread * (i.isEven ? 100 : 65);
+      canvas.drawCircle(
+          center +
+              Offset(cos(angle) * distance, sin(angle) * distance + 130 * p * p),
+          i.isEven ? 9 : 6,
+          paint);
+    }
+
+    // Air menitis dari bawah lepas titisan muncul balik
+    for (var i = 0; i < 3; i++) {
+      final d = (t - 0.5 - i * 0.1) / 0.28;
+      if (d <= 0 || d >= 1) continue;
+      canvas.drawCircle(
+          Offset(center.dx + (i - 1) * 28, size.height - 8 + d * d * 50),
+          7 - d * 3,
+          Paint()..color = pastel.withValues(alpha: 1 - d));
+    }
+
+    // Air yang tumpah, kekal selagi goal tercapai
+    final spill = ((t - 0.5) / 0.3).clamp(0.0, 1.0);
+    if (spill > 0) {
+      final water = Paint()..color = pastel;
+      canvas.drawOval(
+          Rect.fromCenter(
+              center: Offset(center.dx, size.height),
+              width: 130 * spill,
+              height: 12 * spill),
+          water);
+      canvas.drawCircle(Offset(4, size.height - 22), 7 * spill, water);
+      canvas.drawCircle(Offset(16, size.height - 6), 4 * spill, water);
+      canvas.drawCircle(
+          Offset(size.width - 6, size.height - 34), 5 * spill, water);
+      canvas.drawCircle(
+          Offset(size.width - 12, size.height - 10), 8 * spill, water);
+    }
+  }
+
+  @override
+  bool shouldRepaint(SplashPainter old) => old.t != t;
 }
