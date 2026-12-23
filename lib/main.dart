@@ -9,6 +9,7 @@ import 'screens/goal_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/rewards_screen.dart';
+import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,7 +17,7 @@ Future<void> main() async {
   await Reminders.init();
   runApp(MaterialApp(
     title: 'HydroTrack',
-    theme: ThemeData(colorSchemeSeed: Colors.blue),
+    theme: appTheme(),
     home: StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (_, s) => s.data == null
@@ -57,17 +58,21 @@ class _ShellState extends State<Shell> {
             body: [
               HomeScreen(goal: goal, logs: list),
               HistoryScreen(goal: goal, logs: list),
+              // Ganti dengan LocationPage bila Shy siap
+              const Scaffold(body: Center(child: Text('Map coming soon'))),
               RewardsScreen(goal: goal, logs: list),
               GoalScreen(profile: data),
             ][tab],
             bottomNavigationBar: NavigationBar(
               selectedIndex: tab,
+              labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
               onDestinationSelected: (i) => setState(() => tab = i),
               destinations: const [
-                NavigationDestination(icon: Icon(Icons.water_drop), label: 'Today'),
-                NavigationDestination(icon: Icon(Icons.history), label: 'History'),
-                NavigationDestination(icon: Icon(Icons.emoji_events), label: 'Rewards'),
-                NavigationDestination(icon: Icon(Icons.settings), label: 'Goal'),
+                NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
+                NavigationDestination(icon: Icon(Icons.access_time), label: 'History'),
+                NavigationDestination(icon: Icon(Icons.pin_drop_outlined), label: 'Map'),
+                NavigationDestination(icon: Icon(Icons.card_giftcard), label: 'Rewards'),
+                NavigationDestination(icon: Icon(Icons.person_outline), label: 'Profile'),
               ],
             ),
           );
